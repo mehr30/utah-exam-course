@@ -61,6 +61,26 @@
   .exam input{font:inherit;font-size:var(--step--1);color:var(--ink);background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:.35rem .5rem}
   .exam input:focus-visible{outline:2px solid var(--hivis);outline-offset:1px}
   .drills{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:.5rem}
+  .eps{list-style:none;margin:1rem 0 0;padding:0;border-top:1px solid var(--rule)}
+  .eps li{border-bottom:1px solid var(--rule)}
+  .eps button{display:flex;gap:.8rem;align-items:baseline;width:100%;text-align:left;background:none;border:0;padding:.85rem .25rem;font:inherit;color:var(--ink);cursor:pointer}
+  .eps button:hover{background:var(--tint)}
+  .eps .et{flex:1}
+  .eps .ed{font-size:var(--step--1);color:var(--slate);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .eps li.now button{color:var(--hivis);font-weight:600}
+  .eps li.done .ed::before{content:"✓ ";color:var(--ok)}
+  .player{position:sticky;top:0;z-index:5;background:var(--paper);padding:.75rem 0 .9rem;border-bottom:1px solid var(--rule)}
+  .player .pt{font-weight:600;margin:0 0 .5rem}
+  .player audio{width:100%}
+  .speeds{display:flex;gap:.4rem;margin-top:.5rem;flex-wrap:wrap;align-items:center;font-size:var(--step--1);color:var(--slate)}
+  .speeds button{background:none;border:1px solid var(--rule);border-radius:999px;padding:.25rem .7rem;font:inherit;color:var(--ink);cursor:pointer}
+  .speeds button[aria-pressed="true"]{background:var(--hivis);border-color:var(--hivis);color:var(--on-hivis)}
+  .podlinks{font-size:var(--step--1);color:var(--slate);margin:.75rem 0 0}
+  .podlinks code{word-break:break-all}
+  .minibar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--rule);display:flex;gap:.6rem;align-items:center;
+           padding:.6rem max(1rem, env(safe-area-inset-left,0px)) calc(.6rem + env(safe-area-inset-bottom,0px));font-size:var(--step--1)}
+  .minibar .mt{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .minibar button{background:none;border:1px solid var(--rule);border-radius:999px;padding:.3rem .8rem;font:inherit;font-weight:600;color:var(--ink);cursor:pointer}
   .mocks{font-size:var(--step--1);color:var(--slate);margin:.4rem 0 0}
   .mocks span{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
   .mocks span.ok{color:var(--ok)} .mocks span.no{color:var(--no)}
@@ -418,12 +438,13 @@ const AUDIO = `
     <li><span class="wk">Daily</span><span><a href="https://podcasts.apple.com/us/podcast/insurance-exam-prep/id1866742314">Insurance Exam Prep</a> · <a href="https://open.spotify.com/show/47qclvsyXMIjFr7Wa1cpej">Spotify</a><br>Short daily episodes, one concept or exam trap each. Covers life and health as well as P&amp;C.</span></li>
     <li><span class="wk">Classes</span><span><a href="https://open.spotify.com/show/1ysQk3czm7FH6VSSo52rzc">Insurance Exam Queen</a><br>Audio of her video classes, including the life and health series. Good for a second pass.</span></li>
   </ul>
-  <p>Audio is for reinforcement. National podcasts don't cover Utah law, so the Utah drill here is your only Utah practice.</p>
+  <p><strong>Start with this course's own audio:</strong> the Listen button above plays every lesson and practice question aloud, Utah law included, with pauses so you answer before you hear it. The podcasts below are extra review. They don't cover Utah law.</p>
 </section>`;
 
 /* ---------- home ---------- */
 function renderHome(){
-  view="home"; stopTimer();
+  if(view==="listen"){ document.body.appendChild(aud); aud.controls=false; }
+  view="home"; stopTimer(); setTimeout(showMini,0);
   const due=dueIds().length, pp=Math.round(projected()*100), nx=nextSection(), days=daysLeft();
   const tried=S.reduce((a,s)=>a+secEst(s).att,0), allQ=S.reduce((a,s)=>a+s.qids.length,0);
   const totQ=S.reduce((a,s)=>a+s.qids.length,0), totC=S.reduce((a,s)=>a+s.cids.length,0);
@@ -452,6 +473,7 @@ function renderHome(){
     <button class="act" id="goUtah">Utah drill · ${Math.min(40,utahIds().length)}</button>
     <button class="act" id="goHalf">Half practice exam · ${mockPlan(.5).total}</button>
     <button class="act" id="goFull">Full practice exam · ${mockPlan(1).total}</button>
+    <button class="act" id="goListen">Listen · audio course</button>
   </div>
   ${mk.length?`<p class="mocks">Practice exams: ${mk.map(m=>`<span class="${m.p>=80?"ok":m.p>=70?"":"no"}">${m.p}%</span> <em>(${m.n} questions)</em>`).join(" · ")}</p>`:""}
   <h2 class="hsec">The ${S.length} outline sections</h2>
@@ -459,7 +481,7 @@ function renderHome(){
   ${METHOD}${PLAN}${AUDIO}`;
   on("goResume",resumeRun); on("dropResume",()=>{endRun();renderHome();});
   on("goReview",startReview); on("goNext",()=>openSec(nx.n)); on("goUtah",startUtah);
-  on("goHalf",()=>startMock(.5)); on("goFull",()=>startMock(1));
+  on("goListen",openListen); on("goHalf",()=>startMock(.5)); on("goFull",()=>startMock(1));
   document.getElementById("examDate").addEventListener("change",e=>{st.ex=e.target.value||"";save();renderHome();});
   $v.querySelectorAll("[data-s]").forEach(b=>b.addEventListener("click",()=>openSec(+b.dataset.s)));
 }
@@ -819,6 +841,66 @@ function setTheme(t){ document.documentElement.setAttribute("data-theme",t); try
   const b=document.getElementById("themeBtn"); if(b){ b.textContent=t==="dark"?"Light mode":"Dark mode"; b.setAttribute("aria-label","Switch to "+(t==="dark"?"light":"dark")+" mode"); } }
 (function(){ let t="light"; try{t=localStorage.getItem("ucTheme")||"light";}catch(e){} setTheme(t);
   document.getElementById("themeBtn").addEventListener("click",()=>setTheme(document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark")); })();
+/* ---------- audio course: lessons and spoken practice questions, for the commute ---------- */
+const AUD_BASE="https://mehr30.github.io/utah-exam-audio", ACK="lh";
+let EPS=null, epNow=null, posT=0;
+const aud=document.createElement("audio"); aud.preload="none"; document.body.appendChild(aud);
+const mini=document.createElement("div"); mini.className="minibar"; mini.hidden=true; document.body.appendChild(mini);
+function rate(){ let r=1; try{ r=+localStorage.getItem("ucRate")||1; }catch(e){} return r; }
+function fmt(sec){ sec=Math.round(sec); const h=Math.floor(sec/3600), m=Math.floor(sec%3600/60); return h?`${h} h ${m} min`:`${m} min`; }
+async function loadEps(){ if(EPS) return EPS; const r=await fetch(AUD_BASE+"/episodes.json",{cache:"no-store"}); EPS=(await r.json()).filter(e=>e.course===ACK).sort((a,b)=>a.order-b.order); return EPS; }
+function auState(){ if(!st.au) st.au={pos:{},done:{}}; return st.au; }
+function playEp(e,autoplay){
+  epNow=e; const A=auState();
+  if(aud.dataset.id!==e.id){ aud.src=e.url; aud.dataset.id=e.id; aud.currentTime=0;
+    aud.addEventListener("loadedmetadata",()=>{ const p=A.pos[e.id]||0; if(p>5&&p<e.dur-10) aud.currentTime=p; aud.playbackRate=rate(); },{once:true}); }
+  aud.playbackRate=rate();
+  if("mediaSession" in navigator){ navigator.mediaSession.metadata=new MediaMetadata({title:e.title,artist:ACK==="pc"?"Utah P&C Exam Course":"Utah Life & Health Exam Course",album:"Audio course",artwork:[{src:AUD_BASE+"/cover-"+ACK+".jpg",sizes:"1400x1400",type:"image/jpeg"}]}); }
+  if(autoplay) aud.play().catch(()=>{});
+  if(view==="listen") renderListen(); else showMini();
+}
+function nextEp(d){ if(!EPS||!epNow) return; const i=EPS.findIndex(x=>x.id===epNow.id)+d; if(EPS[i]) playEp(EPS[i],true); }
+aud.addEventListener("timeupdate",()=>{ if(!epNow) return; const A=auState(); A.pos[epNow.id]=aud.currentTime;
+  if(Date.now()-posT>30000){ posT=Date.now(); save(); } });
+aud.addEventListener("pause",()=>{ if(epNow){ save(); showMini(); } });
+aud.addEventListener("play",()=>{ aud.playbackRate=rate(); showMini(); });
+aud.addEventListener("ended",()=>{ if(!epNow) return; const A=auState(); A.done[epNow.id]=1; A.pos[epNow.id]=0; save(); nextEp(1); });
+if("mediaSession" in navigator){
+  const ms=navigator.mediaSession;
+  ms.setActionHandler("play",()=>aud.play()); ms.setActionHandler("pause",()=>aud.pause());
+  ms.setActionHandler("seekbackward",()=>{ aud.currentTime=Math.max(0,aud.currentTime-15); });
+  ms.setActionHandler("seekforward",()=>{ aud.currentTime=Math.min(aud.duration||1e9,aud.currentTime+30); });
+  ms.setActionHandler("previoustrack",()=>{ aud.currentTime=Math.max(0,aud.currentTime-15); });
+  ms.setActionHandler("nexttrack",()=>nextEp(1));
+}
+function showMini(){
+  if(!epNow||view==="listen"){ mini.hidden=true; return; }
+  mini.hidden=false; mini.innerHTML=`<span class="mt">${esc(epNow.title)}</span><button id="miniPlay">${aud.paused?"Play":"Pause"}</button><button id="miniOpen">Open</button>`;
+  mini.querySelector("#miniPlay").onclick=()=>aud.paused?aud.play():aud.pause();
+  mini.querySelector("#miniOpen").onclick=openListen;
+}
+async function openListen(){
+  view="listen"; stopTimer(); lesson=null; mini.hidden=true;
+  $v.innerHTML=`<button class="crumb" id="back">← All sections</button><h2>Audio course</h2><p class="sub">Loading episodes…</p>`; on("back",renderHome);
+  try{ await loadEps(); }catch(e){ $v.querySelector(".sub").textContent="Couldn't load the audio list. Check your connection and try again."; return; }
+  renderListen(); window.scrollTo(0,0);
+}
+function renderListen(){
+  const A=auState(), feed=AUD_BASE+"/"+ACK+".xml", e=epNow||EPS.find(x=>!A.done[x.id])||EPS[0], r=rate();
+  if(!epNow&&e) playEp(e,false);
+  const total=EPS.reduce((a,x)=>a+x.dur,0);
+  $v.innerHTML=`<button class="crumb" id="back">← All sections</button>
+  <h2>Audio course</h2>
+  <p class="sub">Every lesson, read aloud, with a pause after each part so you can answer a quick question before you hear the answer. Then spoken practice questions for each section. ${EPS.length} episode${EPS.length===1?"":"s"}, ${fmt(total)}.</p>
+  <div class="player"><p class="pt">${e?esc(e.title):""}</p><div id="audSlot"></div>
+    <div class="speeds"><span>Speed</span>${[1,1.25,1.5].map(x=>`<button data-r="${x}" aria-pressed="${x===r}">${x}×</button>`).join("")}</div></div>
+  <ol class="eps">${EPS.map(x=>`<li class="${epNow&&x.id===epNow.id?"now":""} ${A.done[x.id]?"done":""}"><button data-e="${x.id}"><span class="et">${esc(x.title)}</span><span class="ed">${fmt(x.dur)}</span></button></li>`).join("")}</ol>
+  <p class="podlinks"><strong>For the car:</strong> a podcast app downloads episodes ahead of time, works with the screen off and plays through CarPlay. <a href="podcast://${feed.replace(/^https:\/\//,"")}">Add to Apple Podcasts</a> · <a href="overcast://x-callback-url/add?url=${encodeURIComponent(feed)}">Add to Overcast</a><br>Other apps: add this feed by URL: <code>${feed}</code></p>`;
+  aud.controls=true; document.getElementById("audSlot").appendChild(aud);
+  on("back",()=>{ document.body.appendChild(aud); aud.controls=false; renderHome(); showMini(); });
+  $v.querySelectorAll("[data-e]").forEach(b=>b.addEventListener("click",()=>playEp(EPS.find(x=>x.id===b.dataset.e),true)));
+  $v.querySelectorAll("[data-r]").forEach(b=>b.addEventListener("click",()=>{ try{localStorage.setItem("ucRate",b.dataset.r);}catch(e){} aud.playbackRate=+b.dataset.r; renderListen(); }));
+}
 renderHome();
 
 (async()=>{
