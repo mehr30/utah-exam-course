@@ -438,7 +438,7 @@ const AUDIO = `
     <li><span class="wk">Daily</span><span><a href="https://podcasts.apple.com/us/podcast/insurance-exam-prep/id1866742314">Insurance Exam Prep</a> · <a href="https://open.spotify.com/show/47qclvsyXMIjFr7Wa1cpej">Spotify</a><br>Short daily episodes, one concept or exam trap each. Covers life and health as well as P&amp;C.</span></li>
     <li><span class="wk">Classes</span><span><a href="https://open.spotify.com/show/1ysQk3czm7FH6VSSo52rzc">Insurance Exam Queen</a><br>Audio of her video classes, including the life and health series. Good for a second pass.</span></li>
   </ul>
-  <p><strong>Start with this course's own audio:</strong> the Listen button above plays every lesson and practice question aloud, Utah law included, with pauses so you answer before you hear it. The podcasts below are extra review. They don't cover Utah law.</p>
+  <p><strong>Start with this course's own audio:</strong> the Listen button above has a two-voice episode for every exam topic, Utah law included, with pauses so you answer before you hear it. The podcasts below are extra review. They don't cover Utah law.</p>
 </section>`;
 
 /* ---------- home ---------- */
@@ -891,7 +891,7 @@ function renderListen(){
   const total=EPS.reduce((a,x)=>a+x.dur,0);
   $v.innerHTML=`<button class="crumb" id="back">← All sections</button>
   <h2>Audio course</h2>
-  <p class="sub">Every lesson, read aloud, with a pause after each part so you can answer a quick question before you hear the answer. Then spoken practice questions for each section. ${EPS.length} episode${EPS.length===1?"":"s"}, ${fmt(total)}.</p>
+  <p class="sub">Short two-voice episodes, one per exam topic. Each starts with two questions, talks the topic through with stories and the traps the test sets, and pauses so you can answer out loud. Each section ends with spoken practice questions. ${EPS.length} episode${EPS.length===1?"":"s"}, ${fmt(total)}.</p>
   <div class="player"><p class="pt">${e?esc(e.title):""}</p><div id="audSlot"></div>
     <div class="speeds"><span>Speed</span>${[1,1.25,1.5].map(x=>`<button data-r="${x}" aria-pressed="${x===r}">${x}×</button>`).join("")}</div></div>
   <ol class="eps">${EPS.map(x=>`<li class="${epNow&&x.id===epNow.id?"now":""} ${A.done[x.id]?"done":""}"><button data-e="${x.id}"><span class="et">${esc(x.title)}</span><span class="ed">${fmt(x.dur)}</span></button></li>`).join("")}</ol>
