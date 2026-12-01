@@ -81,6 +81,13 @@
            padding:.6rem max(1rem, env(safe-area-inset-left,0px)) calc(.6rem + env(safe-area-inset-bottom,0px));font-size:var(--step--1)}
   .minibar .mt{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .minibar button{background:none;border:1px solid var(--rule);border-radius:999px;padding:.3rem .8rem;font:inherit;font-weight:600;color:var(--ink);cursor:pointer}
+  body.hasmini{padding-bottom:4.5rem}
+  .pi{width:.7em;height:.85em;flex:none;vertical-align:-.05em}
+  .lbtn{display:inline-flex;align-items:center;gap:.45rem;background:none;border:1px solid var(--rule);border-radius:999px;padding:.4rem .95rem;font:inherit;font-size:var(--step--1);font-weight:600;color:var(--ink);cursor:pointer;margin:0 0 1rem}
+  .lbtn[aria-pressed="true"]{background:var(--hivis);border-color:var(--hivis);color:var(--on-hivis)}
+  .lsn{margin:0 0 1.75rem}
+  .lsn:empty{display:none}
+  .lsn .lnote{font-size:var(--step--1);color:var(--slate);margin:.25rem 0 0}
   .mocks{font-size:var(--step--1);color:var(--slate);margin:.4rem 0 0}
   .mocks span{font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
   .mocks span.ok{color:var(--ok)} .mocks span.no{color:var(--no)}
@@ -551,9 +558,11 @@ function openSec(n){
   <div class="cta" style="margin:0 0 1.75rem">
     <button class="act primary" id="les2">${done?"Read the lesson again":at?`Continue lesson · part ${at+1} of ${ch.length}`:"Start the lesson"}</button>
     <button class="act" id="all">All notes on one page</button>
+    <span data-lsecbtn="${s.n}" style="display:contents"></span>
   </div>
   <h3>In this lesson</h3>
   <ol class="toc">${ch.map((c,i)=>`<li class="${i<at?"read":""}"><button data-k="${i}"><span class="tt">${esc(c.title)}</span><span class="tn">${i<at?"✓":""}</span></button></li>`).join("")}</ol>
+  <div class="lsn" data-lsec="${s.n}"></div>
   ${s.videos.length?`<div class="vids"><h3>Watch</h3><ul>${s.videos.map(x=>`<li><a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a><span class="vn">${esc(x.n)}</span></li>`).join("")}</ul></div>`:""}`;
   on("back",renderHome);
   on("pre",()=>{const pool=s.qids.filter(id=>!st.it[id]||!st.it[id][2]);const ids=shuffle((pool.length>=5?pool:s.qids).slice()).slice(0,5);startRun({mode:"pretest",ids,title:`${s.n}.0 Pretest`,sn:s.n});});
@@ -562,6 +571,7 @@ function openSec(n){
   on("prac",()=>startRun({mode:"practice",ids:shuffle(s.qids.slice()),title:`${s.n}.0 Practice quiz`,sn:s.n}));
   on("flash",()=>startRun({mode:"flash",ids:shuffle(s.cids.slice()),title:`${s.n}.0 Flashcards`,sn:s.n}));
   $v.querySelectorAll("[data-k]").forEach(b=>b.addEventListener("click",()=>openLesson(s.n,+b.dataset.k)));
+  fillListen();
   window.scrollTo(0,0);
 }
 function wrapTables(){
@@ -592,6 +602,7 @@ function renderLesson(){
   $v.innerHTML=`<button class="crumb" id="back">← ${s.n}.0 ${esc(s.t)}</button>
   <div class="lprog"><span>Part ${L.i+1} of ${ch.length}</span><div class="lbar"><span style="width:${(L.i+1)/ch.length*100}%"></span></div>
     <label class="qtoggle"><input type="checkbox" id="quickT" ${st.quick!==false?"checked":""}> Answer first</label></div>
+  <div data-lpart="${s.n}|${c.num}"></div>
   ${showText?`<article class="teach page">${c.html}</article>`:`<div class="teach page"><h3>${esc(c.title)}</h3></div>`}
   ${q?`<section class="check" aria-label="Check yourself"><p class="ck-t">${quick&&!done&&!L.read?"Answer first. Get it right and you can skip this part.":"Check yourself"}</p><p class="qtext">${esc(q.q)}</p>
     <div class="choices">${q.c.map((x,i)=>{let cls="choice"; if(done&&i===q.a) cls+=" right"; else if(done&&i===L.picked) cls+=" wrong";
@@ -610,6 +621,7 @@ function renderLesson(){
   on("lread",()=>{ L.read=true; renderLesson(); });
   const qt=document.getElementById("quickT"); if(qt) qt.addEventListener("change",()=>{ st.quick=qt.checked; save(); renderLesson(); });
   $v.querySelectorAll("[data-c]").forEach(b=>b.addEventListener("click",()=>lessonPick(+b.dataset.c)));
+  fillListen();
 }
 function lessonPick(i){
   const L=lesson, s=S.find(x=>x.n===L.n), c=chunks(s)[L.i]; if(!c.qid||L.picked!==null) return;
@@ -844,7 +856,8 @@ const aud=document.createElement("audio"); aud.preload="none"; document.body.app
 const mini=document.createElement("div"); mini.className="minibar"; mini.hidden=true; document.body.appendChild(mini);
 function rate(){ let r=1; try{ r=+localStorage.getItem("ucRate")||1; }catch(e){} return r; }
 function fmt(sec){ sec=Math.round(sec); const h=Math.floor(sec/3600), m=Math.floor(sec%3600/60); return h?`${h} h ${m} min`:`${m} min`; }
-async function loadEps(){ if(EPS) return EPS; const r=await fetch(AUD_BASE+"/episodes.json",{cache:"no-store"}); EPS=(await r.json()).filter(e=>e.course===ACK).sort((a,b)=>a.order-b.order); return EPS; }
+let EPP=null;
+function loadEps(){ return EPP||(EPP=fetch(AUD_BASE+"/episodes.json",{cache:"no-store"}).then(r=>r.json()).then(j=>EPS=j.filter(e=>e.course===ACK).sort((a,b)=>a.order-b.order)).catch(e=>{ EPP=null; throw e; })); }
 function auState(){ if(!st.au) st.au={pos:{},done:{}}; return st.au; }
 function playEp(e,autoplay){
   epNow=e; const A=auState();
@@ -870,8 +883,8 @@ if("mediaSession" in navigator){
   ms.setActionHandler("nexttrack",()=>nextEp(1));
 }
 function showMini(){
-  if(!epNow||view==="listen"){ mini.hidden=true; return; }
-  mini.hidden=false; mini.innerHTML=`<span class="mt">${esc(epNow.title)}</span><button id="miniPlay">${aud.paused?"Play":"Pause"}</button><button id="miniOpen">Open</button>`;
+  if(!epNow||view==="listen"){ mini.hidden=true; document.body.classList.remove("hasmini"); return; }
+  mini.hidden=false; document.body.classList.add("hasmini"); mini.innerHTML=`<span class="mt">${esc(epNow.title)}</span><button id="miniPlay">${aud.paused?"Play":"Pause"}</button><button id="miniOpen">Open</button>`;
   mini.querySelector("#miniPlay").onclick=()=>aud.paused?aud.play():aud.pause();
   mini.querySelector("#miniOpen").onclick=openListen;
 }
@@ -897,6 +910,37 @@ function renderListen(){
   $v.querySelectorAll("[data-e]").forEach(b=>b.addEventListener("click",()=>playEp(EPS.find(x=>x.id===b.dataset.e),true)));
   $v.querySelectorAll("[data-r]").forEach(b=>b.addEventListener("click",()=>{ try{localStorage.setItem("ucRate",b.dataset.r);}catch(e){} aud.playbackRate=+b.dataset.r; renderListen(); }));
 }
+/* ---------- listen from a section page or a lesson part ---------- */
+const PLAYI='<svg class="pi" viewBox="0 0 10 12" aria-hidden="true"><path d="M0 0l10 6-10 6z" fill="currentColor"/></svg>';
+const PAUSEI='<svg class="pi" viewBox="0 0 10 12" aria-hidden="true"><path d="M0 0h3.5v12H0zM6.5 0H10v12H6.5z" fill="currentColor"/></svg>';
+const epPre=n=>ACK+"-"+String(n).padStart(2,"0")+"-";
+function secEps(n){ return (EPS||[]).filter(e=>e.id.startsWith(epPre(n))); }
+function epPlaying(id){ return !!epNow&&epNow.id===id&&!aud.paused; }
+function toggleEp(e){ if(!e) return; if(epNow&&epNow.id===e.id){ aud.paused?aud.play().catch(()=>{}):aud.pause(); } else playEp(e,true); }
+function fillListen(){
+  if(view!=="sec"&&view!=="lesson") return;
+  if(!EPS){ loadEps().then(fillListen).catch(()=>{}); return; }
+  const A=auState();
+  $v.querySelectorAll("[data-lsecbtn]").forEach(el=>{
+    const list=secEps(+el.dataset.lsecbtn); if(!list.length){ el.innerHTML=""; return; }
+    const cur=epNow&&list.find(x=>x.id===epNow.id), tot=list.reduce((a,x)=>a+x.dur,0);
+    el.innerHTML=`<button class="act">${cur&&!aud.paused?PAUSEI+" Pause audio":PLAYI+(cur?" Resume audio":" Listen to this section · "+fmt(tot))}</button>`;
+    el.querySelector("button").onclick=()=>toggleEp(cur||list.find(x=>!A.done[x.id])||list[0]);
+  });
+  $v.querySelectorAll("[data-lsec]").forEach(el=>{
+    const list=secEps(+el.dataset.lsec); if(!list.length){ el.innerHTML=""; return; }
+    el.innerHTML=`<h3>Listen</h3><p class="lnote">One two-voice episode per topic, then spoken practice questions. Tap one to play. It keeps playing while you move around the course and goes on to the next episode when one ends.</p>
+    <ol class="eps">${list.map(x=>`<li class="${epNow&&epNow.id===x.id?"now":""} ${A.done[x.id]?"done":""}"><button data-ep="${x.id}"><span class="et">${epPlaying(x.id)?PAUSEI+" ":""}${esc(x.title)}</span><span class="ed">${fmt(x.dur)}</span></button></li>`).join("")}</ol>`;
+  });
+  $v.querySelectorAll("[data-lpart]").forEach(el=>{
+    const [n,num]=el.dataset.lpart.split("|"), e=num&&EPS.find(x=>x.id===epPre(+n)+num); if(!e){ el.innerHTML=""; return; }
+    const cur=epNow&&epNow.id===e.id, pl=cur&&!aud.paused;
+    el.innerHTML=`<button class="lbtn" data-ep="${e.id}" aria-pressed="${pl}">${pl?PAUSEI+" Pause topic "+esc(num):PLAYI+(cur?" Resume topic "+esc(num):" Listen to topic "+esc(num)+" · "+fmt(e.dur))}</button>`;
+  });
+  $v.querySelectorAll("[data-ep]").forEach(b=>b.onclick=()=>toggleEp(EPS.find(x=>x.id===b.dataset.ep)));
+}
+["play","pause","ended"].forEach(t=>aud.addEventListener(t,fillListen));
+loadEps().catch(()=>{});
 renderHome();
 
 (async()=>{
