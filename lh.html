@@ -526,6 +526,9 @@ function chunks(s){
       words(q.q+" "+q.c[q.a]+" "+q.w).forEach(w=>{ if(bodies[pi].has(w)) sc+=1/df[w]; });
       pairs.push([sc,pi,qi]);
     }));
+    // A question only goes to the part that teaches it best; a part with no such question gets no check question.
+    const best={}; pairs.forEach(([sc,pi,qi])=>{ if(!(qi in best)||sc>best[qi]) best[qi]=sc; });
+    for(let k=pairs.length-1;k>=0;k--) if(parts.length>1&&pairs[k][0]<best[pairs[k][2]]) pairs.splice(k,1);
     pairs.sort((a,b)=>b[0]-a[0]); const pu=new Set(), qu=new Set();
     pairs.forEach(([sc,pi,qi])=>{ if(pu.has(pi)||qu.has(qi)||(parts.length>1&&sc<2)) return; parts[pi].qid=pool[qi]; pu.add(pi); qu.add(qi); });
     parts.forEach(c=>{ if(!c.qid) c.qid=null; });
