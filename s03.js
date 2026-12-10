@@ -33,7 +33,12 @@ SECTIONS.push({
 <ul>
 <li><strong>Manual</strong>: one rate for the whole class.</li>
 <li><strong>Judgment</strong>: set by the underwriter for a unique risk.</li>
-<li><strong>Merit</strong>: adjusts the manual rate. <strong>Schedule</strong> rating looks at physical features. <strong>Experience</strong> rating looks at past losses. <strong>Retrospective</strong> rating looks at this period's actual losses.</li>
+<li><strong>Merit</strong>: adjusts the manual rate, in one of three ways:
+<ul>
+<li><strong>Schedule</strong> rating: physical features, like sprinklers.</li>
+<li><strong>Experience</strong> rating: past losses.</li>
+<li><strong>Retrospective</strong> rating: this period's actual losses.</li>
+</ul></li>
 </ul>
 <div class="example"><p class="ex-t">Example</p><p>The manual rate for a small office is $0.50 per $100 of value. Mia's office is worth $400,000. It has a sprinkler system, so the underwriter cuts the rate 10%.</p><p class="ex-a"><strong>How it applies:</strong> Units = $400,000 ÷ $100 = 4,000. Manual premium = 4,000 × $0.50 = $2,000. The sprinkler credit is schedule rating, since it is a physical feature. New premium = $2,000 − $200 = $1,800.</p></div>
 <div class="keybox"><p><span class="kl">Exam trap</span>Schedule and experience rating are easy to swap. Schedule is about the building, like sprinklers. Experience is about the past loss record. Retrospective is about losses during this very policy period.</p></div>
