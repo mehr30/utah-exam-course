@@ -605,10 +605,10 @@ function renderLesson(){
   const L=lesson, s=S.find(x=>x.n===L.n), ch=chunks(s), c=ch[L.i];
   const q=c.qid?ITEMS[c.qid].it:null, done=L.picked!==null, ok=done&&q&&L.picked===q.a, last=L.i+1>=ch.length;
   // Answer-first: the question comes before the text. Get it right and the part is done; miss it and the text opens.
-  const quick=st.quick!==false&&!!q, showText=!quick||L.read||(done&&!ok);
+  const quick=st.quick===true&&!!q, showText=!quick||L.read||(done&&!ok);
   $v.innerHTML=`<button class="crumb" id="back">← ${s.n}.0 ${esc(s.t)}</button>
   <div class="lprog"><span>Part ${L.i+1} of ${ch.length}</span><div class="lbar"><span style="width:${(L.i+1)/ch.length*100}%"></span></div>
-    <label class="qtoggle"><input type="checkbox" id="quickT" ${st.quick!==false?"checked":""}> Answer first</label></div>
+    <label class="qtoggle"><input type="checkbox" id="quickT" ${st.quick===true?"checked":""}> Answer first</label></div>
   <div data-lpart="${s.n}|${c.num}"></div>
   ${showText?`<article class="teach page">${c.html}</article>`:`<div class="teach page"><h3>${esc(c.title)}</h3></div>`}
   ${q?`<section class="check" aria-label="Check yourself"><p class="ck-t">${quick&&!done&&!L.read?"Answer first. Get it right and you can skip this part.":"Check yourself"}</p><p class="qtext">${esc(q.q)}</p>
