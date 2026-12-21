@@ -96,12 +96,12 @@ SECTIONS.push({
 
 <h3>9.3 Classes of policies: the renewability ladder</h3>
 <p><strong>Renewability</strong> is the most tested class. It tells you whether the insurer can drop you or raise your rate at renewal.</p>
-<p>In Utah, each of the four renewable terms below (noncancellable, guaranteed, conditionally and optionally renewable) must give the insured the right to continue by paying premiums <strong>at least to age 65</strong> (R590-126-5(3)).</p>
+<p>In Utah, each of the four renewable terms below (noncancellable, guaranteed, conditionally and optionally renewable) may be used only in a contract the insured can continue by paying premiums <strong>at least to age 65</strong> (R590-126-5(3)). That age-65 period is when each term's protections apply. It does not stop every nonrenewal: during it, a conditionally renewable insurer may still decline renewal by class, area or a stated reason, and an optionally renewable insurer may still decline renewal, each with timely notice (90 days) and never only because health got worse.</p>
 <table class="tbl"><thead><tr><th>Term</th><th>Can insurer refuse to renew?</th><th>Can insurer raise rates?</th></tr></thead><tbody>
 <tr><td><strong>Noncancellable</strong></td><td>No</td><td>No, premium is locked in the contract</td></tr>
 <tr><td><strong>Guaranteed renewable</strong></td><td>No</td><td>Yes, but only by class</td></tr>
 <tr><td><strong>Conditionally renewable</strong></td><td>Only by class, geographic area, or a reason stated in the contract (never the individual's health)</td><td>Yes, by class</td></tr>
-<tr><td><strong>Optionally renewable</strong></td><td>Yes, at the renewal or anniversary date</td><td>Yes, by class</td></tr>
+<tr><td><strong>Optionally renewable</strong></td><td>Yes, at the renewal or anniversary date, with timely notice</td><td>Yes, by class</td></tr>
 <tr><td>Cancellable</td><td>Insurer may end it at any time with notice</td><td>Yes</td></tr>
 <tr><td>Term (nonrenewable)</td><td>Ends at the end of the term</td><td>Not applicable</td></tr>
 </tbody></table>
