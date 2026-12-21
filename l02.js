@@ -140,7 +140,7 @@ SECTIONS.push({
 <ul>
 <li><strong>Consideration</strong>: the applicant gives the premium <strong>and the statements in the application</strong>. The insurer gives its promise to pay.</li>
 <li><strong>Offer and acceptance</strong>: an application <strong>with the first premium</strong> is the offer. The insurer accepts by issuing the policy as applied for.</li>
-<li><strong>Legal purpose</strong>: insurable interest must exist. For life insurance, it must exist <strong>at the time of application</strong>. The contract also can't go against public policy.</li>
+<li><strong>Legal purpose</strong>: insurable interest must exist. For life insurance, it must exist when the policy starts (Utah says <strong>at the policy's effective date</strong>), not at death. The contract also can't go against public policy.</li>
 <li><strong>Able (competent) parties</strong>: legal age and sound mind, plus an authorized insurer.</li>
 </ul>
 <p>Who makes the offer depends on the premium. If the applicant sends no premium, the issued policy is the offer. The applicant accepts by paying at delivery. A policy issued with different terms (rated, rider) is a counteroffer.</p>
