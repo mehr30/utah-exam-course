@@ -445,7 +445,6 @@ const AUDIO = `
     <li><span class="wk">Daily</span><span><a href="https://podcasts.apple.com/us/podcast/insurance-exam-prep/id1866742314">Insurance Exam Prep</a> · <a href="https://open.spotify.com/show/47qclvsyXMIjFr7Wa1cpej">Spotify</a><br>Short daily episodes, one concept or exam trap each. Covers life and health as well as P&amp;C.</span></li>
     <li><span class="wk">Classes</span><span><a href="https://open.spotify.com/show/1ysQk3czm7FH6VSSo52rzc">Insurance Exam Queen</a><br>Audio of her video classes, including the life and health series. Good for a second pass.</span></li>
   </ul>
-  <p><strong>Start with this course's own audio:</strong> the Listen button above has a two-voice episode for every exam topic, Utah law included, with pauses so you answer before you hear it. The podcasts below are extra review. They don't cover Utah law.</p>
 </section>`;
 
 /* ---------- home ---------- */
@@ -480,7 +479,6 @@ function renderHome(){
     <button class="act" id="goUtah">Utah drill · ${Math.min(40,utahIds().length)}</button>
     <button class="act" id="goHalf">Half practice exam · ${mockPlan(.5).total}</button>
     <button class="act" id="goFull">Full practice exam · ${mockPlan(1).total}</button>
-    <button class="act" id="goListen">Listen · audio course</button>
   </div>
   ${mk.length?`<p class="mocks">Practice exams: ${mk.map(m=>`<span class="${m.p>=80?"ok":m.p>=70?"":"no"}">${m.p}%</span> <em>(${m.n} questions)</em>`).join(" · ")}</p>`:""}
   <h2 class="hsec">The ${S.length} outline sections</h2>
