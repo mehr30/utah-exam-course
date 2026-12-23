@@ -363,7 +363,7 @@ async function push(keep){
 }
 function adopt(d){
   if(!d||d.v!==2||(d.u||0)<=(st.u||0)) return false;
-  st=Object.assign(fresh(),d); try{localStorage.setItem("lh1703",JSON.stringify(st));}catch(e){}
+  st=Object.assign(fresh(),d); if(scrub()) setTimeout(save,0); try{localStorage.setItem("lh1703",JSON.stringify(st));}catch(e){}
   if(view==="home") renderHome(); return true;
 }
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"&&firstDirty) push(true); });
@@ -387,6 +387,13 @@ function preview(id,q){ const r=st.it[id]||[0]; const d=nextGap(nextBox(r[0],q),
 function intro(ids){ const now=Date.now(); ids.forEach(id=>{ if(!st.it[id]) st.it[id]=[0,now,0,0,0]; }); }
 function dueIds(){ const now=Date.now(); return Object.keys(st.it).filter(id=>ITEMS[id]&&st.it[id][1]<=now); }
 
+// A section counts as started once its pretest, lesson or practice quiz is begun. Practice exam answers
+// only count toward started sections, so a section you haven't studied stays "Not started".
+function studied(n){ return !!((st.pre||{})[n]||(st.ls||{})[n]||(st.rd||{})[n]); }
+// Once per saved copy: clear what earlier practice exams recorded in sections never started.
+function scrub(){ if(st.sc) return false; let n=0;
+  S.forEach(s=>{ if(!studied(s.n)) s.qids.concat(s.cids).forEach(id=>{ if(st.it[id]){ delete st.it[id]; n++; } }); });
+  st.sc=1; return n>0; }
 function secEst(s){
   let att=0,ok=0; s.qids.forEach(id=>{const r=st.it[id]; if(r&&r[2]>0){att++;ok+=r[4];}});
   const n=s.qids.length, cov=n?att/n:0, acc=att?ok/att:0;
@@ -792,7 +799,7 @@ function mockResults(){
   if(!r.res){
     let ok=0; const by={}, miss=[];
     r.ids.forEach((id,i)=>{const I=ITEMS[id], a=r.ans[i], k=I.s.n; by[k]=by[k]||[0,0]; by[k][1]++;
-      if(a===I.it.a){ok++;by[k][0]++;grade(id,2);} else {miss.push([id,a]);grade(id,0);}});
+      if(a===I.it.a){ok++;by[k][0]++;if(studied(k)) grade(id,2);} else {miss.push([id,a]);if(studied(k)) grade(id,0);}});
     const p=Math.round(ok/r.ids.length*100);
     st.mk.push({t:Date.now(),n:r.ids.length,p,by}); if(st.mk.length>20) st.mk.shift(); st.run=null; save();
     r.res={ok,p,by,miss};
@@ -946,6 +953,7 @@ function fillListen(){
 }
 ["play","pause","ended"].forEach(t=>aud.addEventListener(t,fillListen));
 loadEps().catch(()=>{});
+scrub(); // saved with the next change, so an old copy on this device never looks newer than the one online
 renderHome();
 
 (async()=>{
