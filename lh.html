@@ -43,6 +43,11 @@
   .masthead{border-bottom:1px solid var(--rule);padding-bottom:1.25rem;margin-bottom:1.75rem}
   .eyebrow{font-size:var(--step--1);font-weight:600;color:var(--hivis);margin:0 0 .35rem}
   h1{font-family:var(--serif);font-weight:700;font-size:var(--step-4);line-height:1.15;margin:0 0 .5rem}
+  .codebox{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem .6rem;margin:.9rem 0 0;padding:.7rem .85rem;border:1px solid var(--rule);border-radius:12px;background:var(--tint)}
+  .codebox label{font-weight:600}
+  .codebox input{font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:.45rem .6rem;flex:1 1 9rem;max-width:15rem;min-width:0}
+  .codebox button{font:inherit;font-weight:600;color:var(--on-hivis);background:var(--hivis);border:0;border-radius:8px;padding:.5rem .95rem;min-height:40px;cursor:pointer}
+  .codebox .cm{flex-basis:100%;font-size:var(--step--1);color:var(--slate)}
   .facts{display:flex;flex-wrap:wrap;gap:.25rem 1.1rem;font-size:var(--step--1);color:var(--slate)}
   .lbl{font-size:var(--step--1);font-weight:600;color:var(--slate)}
   .note{font-size:var(--step--1);color:var(--slate);line-height:1.5}
@@ -283,6 +288,7 @@
     <p class="eyebrow">Utah · Prometric Series 17-03</p>
     <h1>Life &amp; Health Exam Course</h1>
     <div class="facts" id="facts"><span>150 questions</span><span>2.5 hours</span><span>70% to pass</span></div>
+    <form class="codebox" id="codeBox" autocomplete="off"><label for="pcode">Progress code</label><input id="pcode" maxlength="40" placeholder="Your name, like Dylan" spellcheck="false" autocapitalize="off"><button type="submit">Save / load</button><span class="cm" id="codeMsg">Type your name and tap Save / load. Type the same name on any device to pick up where you left off.</span></form>
   </header>
   <main id="view"></main>
   <p class="status" id="status">Loading progress…</p>
@@ -342,7 +348,7 @@ if(!SK||!KEYRE.test(SK)){ const a=new Uint8Array(12); crypto.getRandomValues(a);
 try{ localStorage.setItem("ucKey",SK); }catch(e){}
 try{ if(new URLSearchParams(location.search).get("k")!==SK) history.replaceState(null,"",location.pathname+"?k="+SK+location.hash); }catch(e){}
 document.querySelectorAll("nav.switch a").forEach(a=>{ a.href=a.getAttribute("href").split("?")[0]+"?k="+SK; });
-const API=(location.hostname.endsWith("github.io")?"https://utah-exam-course.vercel.app":"")+"/api/progress?c=lh&k="+SK;
+let API=(location.hostname.endsWith("github.io")?"https://utah-exam-course.vercel.app":"")+"/api/progress?c=lh&k="+SK;
 let pushT=null, firstDirty=0, online=false;
 
 function save(){
@@ -363,7 +369,7 @@ async function push(keep){
 }
 function adopt(d){
   if(!d||d.v!==2||(d.u||0)<=(st.u||0)) return false;
-  st=Object.assign(fresh(),d); if(scrub()) setTimeout(save,0); try{localStorage.setItem("lh1703",JSON.stringify(st));}catch(e){}
+  st=Object.assign(fresh(),cleanState(d)); if(scrub()) setTimeout(save,0); try{localStorage.setItem("lh1703",JSON.stringify(st));}catch(e){}
   if(view==="home") renderHome(); return true;
 }
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden"&&firstDirty) push(true); });
@@ -953,6 +959,34 @@ function fillListen(){
 }
 ["play","pause","ended"].forEach(t=>aud.addEventListener(t,fillListen));
 loadEps().catch(()=>{});
+/* ---------- progress code ---------- */
+// A progress code (say, a first name) saves progress under that name; the same name loads it on any device.
+function codeNorm(raw){ return String(raw||"").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,40); }
+// Anyone who knows a code can write to it, so the saved fields the page prints are checked first.
+function cleanState(d){
+  d.ex=/^\d{4}-\d{2}-\d{2}$/.test(d.ex||"")?d.ex:"";
+  d.mk=(Array.isArray(d.mk)?d.mk:[]).filter(m=>m&&typeof m==="object").map(m=>({t:+m.t||0,n:+m.n||0,p:+m.p||0,by:m.by&&typeof m.by==="object"?m.by:{}}));
+  return d; }
+function codeMsg(t){ const m=document.getElementById("codeMsg"); if(m) m.textContent=t; }
+function savedUnder(c){ codeMsg(`Saving under “${c}”. Type ${c} on any device to pick up here.`); }
+document.getElementById("codeBox").addEventListener("submit",e=>{ e.preventDefault(); useCode(document.getElementById("pcode").value); });
+const CODEPRE="code-";
+async function useCode(raw){
+  const c=codeNorm(raw); if(c.length<3) return codeMsg("Use at least 3 letters or numbers.");
+  if(firstDirty) await push();
+  codeMsg("Checking…");
+  SK=CODEPRE+c; try{ localStorage.setItem("ucKey",SK); }catch(e){}
+  try{ history.replaceState(null,"",location.pathname+"?k="+SK+location.hash); }catch(e){}
+  document.querySelectorAll("nav.switch a").forEach(a=>{ a.href=a.getAttribute("href").split("?")[0]+"?k="+SK; });
+  API=API.replace(/k=[^&]*$/,"k="+SK);
+  try{
+    const r=await fetch(API,{cache:"no-store"}); if(!r.ok) throw 0; const d=await r.json();
+    if(d&&d.v===2){ st=Object.assign(fresh(),cleanState(d)); scrub(); try{localStorage.setItem("lh1703",JSON.stringify(st));}catch(e){} renderHome(); codeMsg(`Loaded the progress saved under “${c}”. It keeps saving there.`); }
+    else { firstDirty=Date.now(); await push(); savedUnder(c); }
+  }catch(e){ codeMsg("Couldn't reach the server. Check your connection and try again."); }
+}
+if(SK.startsWith(CODEPRE)){ const c=SK.slice(CODEPRE.length); document.getElementById("pcode").value=c; savedUnder(c); }
+
 scrub(); // saved with the next change, so an old copy on this device never looks newer than the one online
 renderHome();
 
